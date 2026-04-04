@@ -3,294 +3,156 @@
 <head>
 <meta charset="UTF-8">
 <title>Salary App</title>
-<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
 
 <style>
-html, body { height: 100%; margin: 0; padding: 0; }
 body {
-    font-family: Arial, sans-serif;
-    background: #e5e5e5;
-    display: flex;
-    justify-content: center;
-    align-items: stretch;
+  font-family: Arial;
+  margin: 0;
+  background: #f5f5f5;
 }
-
-.app {
-    width: 100%;
-    height: 100%;
-    min-height: 100vh;
-    background: #f4f6f9;
-    display: flex;
-    flex-direction: column;
-}
-.header {
-    background: #4CAF50;
-    color: white;
-    text-align: center;
-    padding: 15px;
-    font-size: 18px;
-    font-weight: bold;
+header {
+  background: #2196f3;
+  color: white;
+  padding: 15px;
+  text-align: center;
 }
 .container {
-    flex: 1;
-    padding: 15px;
-    overflow-y: auto;
+  padding: 15px;
 }
-input {
-    width: 100%;
-    padding: 12px;
-    border-radius: 12px;
-    border: none;
-    margin-bottom: 10px;
-    box-shadow: 0 1px 4px rgba(0,0,0,0.1);
+input, button {
+  padding: 10px;
+  margin: 5px 0;
+  width: 100%;
 }
-button {
-    width: 100%;
-    padding: 12px;
-    border: none;
-    border-radius: 12px;
-    background: #4CAF50;
-    color: white;
-    font-size: 14px;
-    margin-top: 5px;
-    cursor: pointer;
-}
-button:hover { opacity: 0.9; }
 .worker {
-    background: white;
-    border-radius: 15px;
-    padding: 10px;
-    margin: 10px 0;
-    box-shadow: 0 2px 6px rgba(0,0,0,0.1);
+  background: white;
+  padding: 10px;
+  margin-top: 10px;
+  border-radius: 10px;
 }
-.day-btn { background: #2196F3; width: auto; margin-top:5px;}
-.hour-btn { background: #ff9800; width: auto; margin-top:5px;}
-.delete-btn { background: red; width: auto; margin-top:5px;}
-table {
-    width: 100%;
-    background: white;
-    border-radius: 10px;
-    overflow: hidden;
-    margin-top: 10px;
-}
-th {
-    background: #4CAF50;
-    color: white;
-}
-td, th {
-    padding: 8px;
-    text-align: center;
-    border: 1px solid #ddd;
+.actions button {
+  width: auto;
+  margin: 5px;
 }
 </style>
-
-<!-- مكتبات التصدير -->
-<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/FileSaver.js/2.0.5/FileSaver.min.js"></script>
 </head>
 
 <body>
-<div class="app">
 
-<!-- ===== SCREEN 1: الرئيسية ===== -->
-<div id="screen1">
-    <div class="header" id="title"></div>
-    <div class="container">
-        <button onclick="switchLang()">AR / FR</button>
-        <input id="dailyLimit" placeholder="">
-        <input id="name" placeholder="">
-        <input id="salary" placeholder="">
-        <button onclick="addWorker()" id="addBtn"></button>
-        <button onclick="goResults()" id="resBtn"></button>
-        <button onclick="goWorkersView()" id="viewWorkersBtn"></button>
+<header>
+  Salary App
+</header>
 
-        <div id="workers"></div>
-    </div>
-</div>
+<div class="container">
 
-<!-- ===== SCREEN 2: النتائج ===== -->
-<div id="screen2" style="display:none;">
-    <div class="header" id="resTitle"></div>
-    <div class="container">
-        <table>
-        <thead>
-        <tr>
-        <th id="thName"></th>
-        <th id="thSalary"></th>
-        <th id="thDays"></th>
-        <th id="thHours"></th>
-        <th id="thTotal"></th>
-        </tr>
-        </thead>
-        <tbody id="resultsBody"></tbody>
-        </table>
-        <button onclick="goExport()" id="exportBtn"></button>
-        <button onclick="goBack()" id="backBtn"></button>
-    </div>
-</div>
+  <input type="text" id="name" placeholder="اسم العامل">
+  <input type="number" id="salary" placeholder="الأجر اليومي">
 
-<!-- ===== SCREEN 3: تصدير ===== -->
-<div id="screen3" style="display:none;">
-    <div class="header" id="exportTitle"></div>
-    <div class="container">
-        <button onclick="exportCSV()" id="exportCSVBtn"></button>
-        <button onclick="exportPDF()" id="exportPDFBtn"></button>
-        <button onclick="goBackToResults()" id="backExportBtn"></button>
-    </div>
-</div>
+  <button onclick="addWorker()">➕ إضافة عامل</button>
 
-<!-- ===== SCREEN 4: قائمة العمال ===== -->
-<div id="screen4" style="display:none;">
-    <div class="header">قائمة العمال</div>
-    <div class="container">
-        <div id="workersView"></div>
-        <button onclick="backToMain()">رجوع</button>
-    </div>
-</div>
+  <div id="workers"></div>
+
+  <hr>
+
+  <button onclick="generatePDF()">📄 عرض PDF</button>
+  <button onclick="generateCSV()">📊 تحميل CSV</button>
 
 </div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
 
 <script>
-// ===== اللغة =====
-let currentLang = "ar";
-const tData = {
-ar:{title:"حساب أجور العمال",name:"اسم العامل",salary:"الأجرة اليومية",dailyLimit:"ساعات العمل",add:"إضافة عامل",results:"النتائج",back:"رجوع",days:"الأيام",hours:"الساعات",delete:"حذف",resultTitle:"النتائج",totalSalary:"الأجر الكلي",exportTitle:"تصدير",exportCSV:"تحميل CSV",exportPDF:"تحميل PDF",export:"تصدير",add_day:"+ يوم",remove_day:"- يوم",add_hour:"+ ساعة",remove_hour:"- ساعة",viewWorkers:"رؤية العمال"},
-fr:{title:"Calcul des salaires",name:"Nom",salary:"Salaire",dailyLimit:"Heures",add:"Ajouter",results:"Résultats",back:"Retour",days:"Jours",hours:"Heures",delete:"Supprimer",resultTitle:"Résultats",totalSalary:"Total",exportTitle:"Exporter",exportCSV:"Télécharger CSV",exportPDF:"Télécharger PDF",export:"Exporter",add_day:"+ Jour",remove_day:"- Jour",add_hour:"+ Heure",remove_hour:"- Heure",viewWorkers:"Voir les travailleurs"}
-};
-function t(k){return tData[currentLang][k];}
-function switchLang(){currentLang=currentLang==="ar"?"fr":"ar";applyLang();render();}
-function applyLang(){
-document.body.dir = currentLang==="ar"?"rtl":"ltr";
-document.getElementById("title").innerText = t("title");
-document.getElementById("name").placeholder = t("name");
-document.getElementById("salary").placeholder = t("salary");
-document.getElementById("dailyLimit").placeholder = t("dailyLimit");
-document.getElementById("addBtn").innerText = t("add");
-document.getElementById("resBtn").innerText = t("results");
-document.getElementById("viewWorkersBtn").innerText = t("viewWorkers");
-document.getElementById("backBtn").innerText = t("back");
-document.getElementById("resTitle").innerText = t("resultTitle");
-document.getElementById("thName").innerText = t("name");
-document.getElementById("thSalary").innerText = t("salary");
-document.getElementById("thDays").innerText = t("days");
-document.getElementById("thHours").innerText = t("hours");
-document.getElementById("thTotal").innerText = t("totalSalary");
-document.getElementById("exportTitle").innerText = t("exportTitle");
-document.getElementById("exportCSVBtn").innerText = t("exportCSV");
-document.getElementById("exportPDFBtn").innerText = t("exportPDF");
-document.getElementById("backExportBtn").innerText = t("back");
-document.getElementById("exportBtn").innerText = t("export");
+let workers = JSON.parse(localStorage.getItem("workers")) || [];
+
+function save() {
+  localStorage.setItem("workers", JSON.stringify(workers));
 }
 
-// ===== البيانات =====
-let workers = JSON.parse(localStorage.getItem("workers")||"[]");
-function save(){localStorage.setItem("workers",JSON.stringify(workers));}
+function addWorker() {
+  const name = document.getElementById("name").value;
+  const salary = document.getElementById("salary").value;
 
-// ===== الوظائف =====
-function addWorker(){
-    let nameVal = document.getElementById("name").value;
-    let salaryVal = document.getElementById("salary").value;
-    if(!nameVal || !salaryVal){alert("دخل المعلومات"); return;}
-    workers.push({name:nameVal, salary:parseFloat(salaryVal), days:0, hours:[]});
-    save(); render();
-    document.getElementById("name").value="";
-    document.getElementById("salary").value="";
-}
-function render(){
-    let workersDiv = document.getElementById("workers");
-    workersDiv.innerHTML="";
-    workers.forEach((w,i)=>{
-        let totalHours = w.hours.reduce((a,b)=>a+b,0);
-        let div=document.createElement("div");
-        div.className="worker";
-        div.innerHTML=`<b>${w.name}</b> | ${t("days")}: ${w.days} | ${t("hours")}: ${totalHours}`;
-        workersDiv.appendChild(div);
-    });
-}
-function renderWorkersView(){
-    let div=document.getElementById("workersView");
-    div.innerHTML="";
-    workers.forEach((w,i)=>{
-        let totalHours = w.hours.reduce((a,b)=>a+b,0);
-        let d = document.createElement("div");
-        d.className="worker";
-        d.innerHTML=`
-            <b>${w.name}</b><br>
-            ${t("days")}: ${w.days} | ${t("hours")}: ${totalHours}<br>
-            <input type="number" id="h${i}" placeholder="${t("hours")}">
-            <button class="day-btn" onclick="addDay(${i})">${t("add_day")}</button>
-            <button class="day-btn" onclick="removeDay(${i})">${t("remove_day")}</button>
-            <button class="hour-btn" onclick="addHour(${i})">${t("add_hour")}</button>
-            <button class="hour-btn" onclick="removeHour(${i})">${t("remove_hour")}</button>
-            <button class="delete-btn" onclick="deleteWorker(${i})">${t("delete")}</button>
-        `;
-        div.appendChild(d);
-    });
-}
-function addDay(i){ workers[i].days+=1; save(); renderWorkersView(); render();}
-function removeDay(i){ if(workers[i].days>0) workers[i].days-=1; save(); renderWorkersView(); render();}
-function addHour(i){ let val=parseFloat(document.getElementById("h"+i).value); if(!isNaN(val)) workers[i].hours.push(val); save(); renderWorkersView(); render();}
-function removeHour(i){ let val=parseFloat(document.getElementById("h"+i).value); if(!isNaN(val) && workers[i].hours.length){ workers[i].hours[workers[i].hours.length-1]-=val; if(workers[i].hours[workers[i].hours.length-1]<0) workers[i].hours[workers[i].hours.length-1]=0; save(); renderWorkersView(); render(); } }
-function deleteWorker(i){workers.splice(i,1);save();renderWorkersView();}
+  if (!name || !salary) {
+    alert("دخل المعلومات");
+    return;
+  }
 
-// ===== التنقل =====
-function goResults(){document.getElementById("screen1").style.display="none"; document.getElementById("screen2").style.display="block"; showResults();}
-function goBack(){document.getElementById("screen1").style.display="block"; document.getElementById("screen2").style.display="none";}
-function goExport(){document.getElementById("screen2").style.display="none"; document.getElementById("screen3").style.display="block";}
-function goBackToResults(){document.getElementById("screen2").style.display="block"; document.getElementById("screen3").style.display="none";}
-function goWorkersView(){document.getElementById("screen1").style.display="none"; document.getElementById("screen4").style.display="block"; renderWorkersView();}
-function backToMain(){document.getElementById("screen4").style.display="none"; document.getElementById("screen1").style.display="block";}
+  workers.push({
+    name,
+    salary: Number(salary),
+    days: 0
+  });
 
-// ===== النتائج =====
-function showResults(){
-    let limit=parseFloat(document.getElementById("dailyLimit").value)||8;
-    let resultsBody=document.getElementById("resultsBody");
-    resultsBody.innerHTML="";
-    workers.forEach(w=>{
-        let days=w.days;
-        let hours=w.hours.reduce((a,b)=>a+b,0);
-        let total=w.salary*(days+hours/limit);
-        let tr=document.createElement("tr");
-        tr.innerHTML=`<td>${w.name}</td><td>${w.salary}</td><td>${days}</td><td>${hours}</td><td>${total.toFixed(2)}</td>`;
-        resultsBody.appendChild(tr);
-    });
+  save();
+  render();
 }
 
-// ===== التصدير =====
-function exportCSV(){
-    let limit=parseFloat(document.getElementById("dailyLimit").value)||8;
-    let csv="\uFEFFName;Salary;Days;Hours;Total\n";
-    workers.forEach(w=>{
-        let days=w.days;
-        let hours=w.hours.reduce((a,b)=>a+b,0);
-        let total=w.salary*(days+hours/limit);
-        csv+=`${w.name};${w.salary};${days};${hours};${total.toFixed(2)}\n`;
-    });
-    let blob=new Blob([csv],{type:'text/csv;charset=utf-8'});
-    saveAs(blob,"workers.csv");
-}
-function exportPDF(){
-    const {jsPDF}=window.jspdf;
-    let doc=new jsPDF();
-    let y=10;
-    doc.text("Workers Salary",10,y); y+=10;
-    workers.forEach(w=>{
-        let total=w.salary*(w.days + (w.hours.reduce((a,b)=>a+b,0)/8));
-        doc.text(`${w.name} | ${total.toFixed(2)}`,10,y);
-        y+=10;
-    });
-    doc.save("workers.pdf");
+function addDay(index) {
+  workers[index].days++;
+  save();
+  render();
 }
 
-// ===== البداية =====
-applyLang();
+function removeDay(index) {
+  if (workers[index].days > 0) {
+    workers[index].days--;
+    save();
+    render();
+  }
+}
+
+function render() {
+  const div = document.getElementById("workers");
+  div.innerHTML = "";
+
+  workers.forEach((w, i) => {
+    const total = w.days * w.salary;
+
+    div.innerHTML += `
+      <div class="worker">
+        <strong>${w.name}</strong><br>
+        الأيام: ${w.days}<br>
+        المجموع: ${total} درهم
+
+        <div class="actions">
+          <button onclick="addDay(${i})">➕ يوم</button>
+          <button onclick="removeDay(${i})">➖ يوم</button>
+        </div>
+      </div>
+    `;
+  });
+}
+
+function generatePDF() {
+  const { jsPDF } = window.jspdf;
+  const doc = new jsPDF();
+
+  let y = 10;
+  doc.text("Salary Report", 10, y);
+
+  workers.forEach(w => {
+    y += 10;
+    doc.text(`${w.name} - ${w.days} days - ${w.days * w.salary} dh`, 10, y);
+  });
+
+  const blobUrl = doc.output('bloburl');
+  window.open(blobUrl, '_blank');
+}
+
+function generateCSV() {
+  let data = "Name,Days,Total\n";
+
+  workers.forEach(w => {
+    data += `${w.name},${w.days},${w.days * w.salary}\n`;
+  });
+
+  const csv = "data:text/csv;charset=utf-8," + encodeURIComponent(data);
+  window.open(csv);
+}
+
 render();
-    
-
-
-if ("serviceWorker" in navigator) {
-  navigator.serviceWorker.register("sw.js");
-}
 </script>
+
 </body>
 </html>
